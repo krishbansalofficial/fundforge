@@ -19,6 +19,9 @@ def client(monkeypatch):
     from fundforge.api import app
 
     monkeypatch.setenv("FUNDFORGE_CLOCK", "0")
+    from fundforge import api  # fresh per-address limits: these tests must not use up other modules' quota
+    for name in ("room_creations", "join_attempts", "login_requests", "public_verifies"):
+        monkeypatch.setattr(api, name, api.RateLimit(10_000))
     mail: list[tuple[str, str, str]] = []
     monkeypatch.setattr(arena, "send_mail", lambda to, subject, body: mail.append((to, subject, body)))
     with TestClient(app) as c:
