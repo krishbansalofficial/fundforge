@@ -101,3 +101,25 @@ def test_sentry_events_carry_no_tokens():
     event = {"request": {"url": "/api/join", "headers": {"Authorization": "Bearer s", "X-Session": "x"},
                          "data": {"token": "magic"}, "query_string": "t=1"}}
     assert scrub(event) == {"request": {"url": "/api/join"}}
+
+
+def test_client_ip_trusts_only_the_proxy_with_the_secret(monkeypatch):
+    from starlette.requests import Request
+
+    from fundforge.api import client_ip
+
+    def req(headers):
+        return Request({"type": "http", "client": ("10.0.0.5", 1), "headers": [
+            (k.encode(), v.encode()) for k, v in headers.items()]})
+
+    spoof = {"x-forwarded-for": "1.2.3.4", "x-fundforge-client": "1.2.3.4"}
+    assert client_ip(req(spoof)) == "10.0.0.5"  # no secret configured: socket peer only
+    monkeypatch.setenv("FUNDFORGE_PROXY_SECRET", "s3cret")
+    assert client_ip(req({**spoof, "x-fundforge-proxy-secret": "wrong"})) == "10.0.0.5"
+    assert client_ip(req({**spoof, "x-fundforge-proxy-secret": "s3cret"})) == "1.2.3.4"
+
+
+def test_metrics_need_the_token_when_one_is_set(client, monkeypatch):
+    monkeypatch.setenv("FUNDFORGE_METRICS_TOKEN", "m-tok")
+    assert client.get("/metrics").status_code == 404
+    assert client.get("/metrics", headers={"Authorization": "Bearer m-tok"}).status_code == 200

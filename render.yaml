@@ -17,8 +17,10 @@ services:
         sync: false
       - key: CORS_ORIGINS  # the Vercel URL (only direct browser calls need it; the web app proxies /api)
         sync: false
-      - key: FORWARDED_ALLOW_IPS  # trust X-Forwarded-For so per-address limits see players, not Vercel's proxy
-        value: "*"
+      - key: FUNDFORGE_PROXY_SECRET  # same value as on Vercel: only the web app's proxy may name a player's
+        sync: false                   # address for rate limits; X-Forwarded-For from callers is never trusted
+      - key: FUNDFORGE_METRICS_TOKEN  # /metrics answers 404 without this bearer token (no private network here)
+        generateValue: true
       - key: FUNDFORGE_WORKERS  # 512 MB free instance: one process; presence needs no relay
         value: "1"
       - key: SENTRY_DSN

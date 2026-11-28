@@ -62,7 +62,7 @@ Postgres stores accepted commands and the journal they produced, never mutable g
 
 **Why numbered SQL migrations, not Alembic.** Ten plain SQL files applied in order under an advisory lock, with append-only triggers and a deferred balance check that an ORM autogenerator would not write. CI applies them to a fresh database on every run.
 
-**Free-tier limits.** Render's free web service sleeps when idle, so the first request after a quiet period waits while it wakes; the landing page is static on Vercel and loads at once. Per-address rate limits are kept in process memory.
+**Free-tier limits.** Render's free web service sleeps when idle, so the first request after a quiet period waits while it wakes; the landing page is static on Vercel and loads at once. Per-address rate limits are kept in process memory, and the API trusts a player address only from the web app's proxy (shared secret), never a caller's `X-Forwarded-For`. On Render, `/metrics` needs the generated `FUNDFORGE_METRICS_TOKEN`.
 
 ## Run locally
 
@@ -97,8 +97,8 @@ Sign-in links print to the API console unless `FUNDFORGE_SMTP_URL` is set. Run t
 API on Render (free web service), database on Neon (free Postgres), web on Vercel (Hobby). Nothing here is deployed by CI.
 
 1. **Neon:** create a project and copy its connection string (it ends in `?sslmode=require`).
-2. **Render:** New > Blueprint, select this repository; `render.yaml` defines `fundforge-api`. Set `DATABASE_URL` to the Neon string. Leave `FUNDFORGE_PUBLIC_URL` and `CORS_ORIGINS` for step 4. Deploy, then check `https://<api>.onrender.com/api/ready` returns `{"ok":true}` (migrations run on first start).
-3. **Vercel:** New Project > import this repository, Root Directory `frontend`. Environment variables: `API_URL=https://<api>.onrender.com` (the `/api` rewrite target), `NEXT_PUBLIC_API_ORIGIN=https://<api>.onrender.com` (Vercel cannot proxy WebSockets, so the socket connects to Render directly), `SITE_URL=https://<web>.vercel.app`. Deploy.
+2. **Render:** New > Blueprint, select this repository; `render.yaml` defines `fundforge-api`. Set `DATABASE_URL` to the Neon string and `FUNDFORGE_PROXY_SECRET` to a random value (`openssl rand -hex 32`). Leave `FUNDFORGE_PUBLIC_URL` and `CORS_ORIGINS` for step 4. Deploy, then check `https://<api>.onrender.com/api/ready` returns `{"ok":true}` (migrations run on first start).
+3. **Vercel:** New Project > import this repository, Root Directory `frontend`. Environment variables: `API_URL=https://<api>.onrender.com` (the `/api` rewrite target), `NEXT_PUBLIC_API_ORIGIN=https://<api>.onrender.com` (Vercel cannot proxy WebSockets, so the socket connects to Render directly), `SITE_URL=https://<web>.vercel.app`, and the same `FUNDFORGE_PROXY_SECRET` (server-side only; it lets rate limits see players instead of Vercel's proxy). Deploy.
 4. **Back on Render:** set `FUNDFORGE_PUBLIC_URL` and `CORS_ORIGINS` to `https://<web>.vercel.app` and redeploy.
 5. **Optional:** `SENTRY_DSN` on Render and `NEXT_PUBLIC_SENTRY_DSN` on Vercel (Sentry free tier; headers, bodies and URL fragments are stripped). `FUNDFORGE_SMTP_URL=smtp://user:pass@host:587` and `FUNDFORGE_MAIL_FROM` for real sign-in emails. For the weekly digest, add repository secrets `DIGEST_DATABASE_URL` and `FUNDFORGE_SMTP_URL` (it never runs without SMTP, so no address is printed into public Actions logs) and the variable `FUNDFORGE_PUBLIC_URL`.
 6. **Smoke test:** open the Vercel URL, press **Play solo**, and check the desk shows "Live" under the round timer.

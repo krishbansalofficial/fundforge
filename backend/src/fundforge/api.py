@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -158,6 +159,19 @@ class BodyLimit:
         await self.app(scope, replay, send)
 
 
+def client_ip(request: Request) -> str:
+    """The address per-address limits count. A client-chosen X-Forwarded-For is never trusted: only the web
+    app's proxy (frontend/middleware.ts), proving FUNDFORGE_PROXY_SECRET, may name the player's address.
+    Anything else is counted by its socket peer, which behind a host's load balancer is the balancer itself
+    (a stricter, shared bucket)."""
+    secret = os.environ.get("FUNDFORGE_PROXY_SECRET", "")
+    given = request.headers.get("x-fundforge-proxy-secret", "")
+    forwarded = request.headers.get("x-fundforge-client", "").strip()
+    if secret and forwarded and hmac.compare_digest(given.encode(), secret.encode()):
+        return forwarded[:64]
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimit:
     """Sliding one-hour window of room creations per client address (one process, in memory)."""
 
@@ -301,8 +315,12 @@ def seat(room_id: str, authorization: str = Header("")) -> str:
 
 
 @app.get("/metrics", include_in_schema=False)
-def metrics() -> Response:
-    """Prometheus scrape target. Operational counts only; keep it off the public proxy."""
+def metrics(authorization: str = Header("")) -> Response:
+    """Prometheus scrape target. Operational counts only. Behind Caddy it is never routed publicly; on a host
+    with no private network (Render) set FUNDFORGE_METRICS_TOKEN and scrape with that bearer token."""
+    token = os.environ.get("FUNDFORGE_METRICS_TOKEN", "")
+    if token and not hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+        raise HTTPException(404, "not found")
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
@@ -344,7 +362,7 @@ def pinned_variant(scenario: str, requested: str | None, enabled: bool) -> str |
 
 @app.post("/api/rooms", status_code=201, response_model=NewRoomResponse)
 def create_room(body: NewRoom, request: Request, x_session: str = Header("")) -> dict[str, Any]:
-    if not room_creations.allow(request.client.host if request.client else "unknown"):
+    if not room_creations.allow(client_ip(request)):
         raise ApiError(429, "rate_limited", f"at most {room_creations.per_window} new rooms per hour from one address")
     variant = pinned_variant(body.scenario, body.variant, TEST_VARIANTS)
     try:
@@ -373,7 +391,7 @@ class JoinRequest(BaseModel):
 
 @app.post("/api/join", response_model=JoinResponse)
 def join(body: JoinRequest, request: Request, x_session: str = Header("")) -> dict[str, str]:
-    if not join_attempts.allow(request.client.host if request.client else "unknown"):
+    if not join_attempts.allow(client_ip(request)):
         raise ApiError(429, "rate_limited", f"at most {join_attempts.per_window} join attempts per hour per address")
     try:
         seat_ = store().join(body.code)
@@ -407,7 +425,7 @@ class Rename(BaseModel):
 @app.post("/api/auth/request", status_code=202)
 def auth_request(body: LoginRequest, request: Request) -> dict[str, bool]:
     """Email a sign-in link. The answer is the same for known and unknown addresses."""
-    if not login_requests.allow(request.client.host if request.client else "unknown"):
+    if not login_requests.allow(client_ip(request)):
         raise ApiError(429, "rate_limited", f"at most {login_requests.per_window} sign-in emails per hour per address")
     try:
         arena.request_login(store(), body.email)
@@ -473,7 +491,7 @@ def public_result(room_id: str) -> dict[str, Any]:
 @app.post("/api/results/{room_id}/verify", response_model=Reverify)
 def public_reverify(room_id: str, request: Request) -> dict[str, Any]:
     """Replay a ranked room again from its command log and compare with the recorded digest."""
-    if not public_verifies.allow(request.client.host if request.client else "unknown"):
+    if not public_verifies.allow(client_ip(request)):
         raise ApiError(429, "rate_limited", f"at most {public_verifies.per_window} verifications per hour")
     try:
         recorded = arena.result(store(), room_id)["journal_digest"]

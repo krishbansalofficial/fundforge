@@ -7,19 +7,25 @@ on:
 permissions: { contents: read }
 jobs:
   digest:
+    if: github.ref == 'refs/heads/main'  # a manual dispatch of another branch never gets the production secrets
     runs-on: ubuntu-24.04
-    env:
-      DATABASE_URL: ${{ secrets.DIGEST_DATABASE_URL }}
-      FUNDFORGE_SMTP_URL: ${{ secrets.FUNDFORGE_SMTP_URL }}
-      FUNDFORGE_MAIL_FROM: ${{ secrets.FUNDFORGE_MAIL_FROM }}
-      FUNDFORGE_PUBLIC_URL: ${{ vars.FUNDFORGE_PUBLIC_URL }}
+    env:  # presence flags only; the secrets themselves reach the final step alone
+      CONFIGURED: ${{ secrets.DIGEST_DATABASE_URL != '' && secrets.FUNDFORGE_SMTP_URL != '' }}
     steps:
       # Both secrets or nothing: without SMTP the console mailer would print addresses into public Actions logs.
-      - if: env.DATABASE_URL == '' || env.FUNDFORGE_SMTP_URL == ''
+      - if: env.CONFIGURED != 'true'
         run: echo "DIGEST_DATABASE_URL or FUNDFORGE_SMTP_URL is not set; nothing to send."
-      - if: env.DATABASE_URL != '' && env.FUNDFORGE_SMTP_URL != ''
+      - if: env.CONFIGURED == 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - if: env.DATABASE_URL != '' && env.FUNDFORGE_SMTP_URL != ''
+        with: { persist-credentials: false }
+      - if: env.CONFIGURED == 'true'
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
-      - if: env.DATABASE_URL != '' && env.FUNDFORGE_SMTP_URL != ''
-        run: cd backend && uv sync --locked --python 3.13 --no-dev && .venv/bin/python -m fundforge.arena digest
+      - if: env.CONFIGURED == 'true'
+        run: cd backend && uv sync --locked --python 3.13 --no-dev
+      - if: env.CONFIGURED == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DIGEST_DATABASE_URL }}
+          FUNDFORGE_SMTP_URL: ${{ secrets.FUNDFORGE_SMTP_URL }}
+          FUNDFORGE_MAIL_FROM: ${{ secrets.FUNDFORGE_MAIL_FROM }}
+          FUNDFORGE_PUBLIC_URL: ${{ vars.FUNDFORGE_PUBLIC_URL }}
+        run: cd backend && .venv/bin/python -m fundforge.arena digest
