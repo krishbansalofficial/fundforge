@@ -24,3 +24,7 @@ ENV FUNDFORGE_FIXTURES=/app/fixtures PATH=/app/backend/.venv/bin:/usr/local/bin:
 USER 10001
 ENTRYPOINT []
 CMD ["backup-loop"]
+
+# Default (untargeted) build = the API. Hosts that build a Dockerfile without a target, such as Render, get the
+# API image; compose and the release workflow keep naming their target.
+FROM api AS default

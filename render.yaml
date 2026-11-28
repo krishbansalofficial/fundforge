@@ -1,0 +1,29 @@
+# Render Blueprint for the FundForge API (free web service). Database: Neon's free Postgres (Render's free
+# Postgres expires after 30 days). Web client: Vercel (frontend/). Steps: docs/DEPLOY_FREE.md.
+services:
+  - type: web
+    name: fundforge-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ready
+    autoDeploy: false  # deploy deliberately from the dashboard or a deploy hook after CI is green
+    envVars:
+      - key: DATABASE_URL  # Neon connection string, ending in ?sslmode=require
+        sync: false
+      - key: FUNDFORGE_PUBLIC_URL  # the Vercel URL; used in sign-in emails
+        sync: false
+      - key: CORS_ORIGINS  # the Vercel URL (only direct browser calls need it; the web app proxies /api)
+        sync: false
+      - key: FORWARDED_ALLOW_IPS  # trust X-Forwarded-For so per-address limits see players, not Vercel's proxy
+        value: "*"
+      - key: FUNDFORGE_WORKERS  # 512 MB free instance: one process; presence needs no relay
+        value: "1"
+      - key: SENTRY_DSN
+        sync: false
+      - key: FUNDFORGE_SMTP_URL  # smtp://user:pass@host:587; unset = console mailer (links in the Render log)
+        sync: false
+      - key: FUNDFORGE_MAIL_FROM
+        sync: false
