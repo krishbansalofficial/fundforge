@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
@@ -168,7 +169,10 @@ def client_ip(request: Request) -> str:
     given = request.headers.get("x-fundforge-proxy-secret", "")
     forwarded = request.headers.get("x-fundforge-client", "").strip()
     if secret and forwarded and hmac.compare_digest(given.encode(), secret.encode()):
-        return forwarded[:64]
+        try:
+            return str(ipaddress.ip_address(forwarded))  # a well-formed address or nothing: no invented buckets
+        except ValueError:
+            pass
     return request.client.host if request.client else "unknown"
 
 

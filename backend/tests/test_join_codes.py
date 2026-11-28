@@ -117,6 +117,8 @@ def test_client_ip_trusts_only_the_proxy_with_the_secret(monkeypatch):
     monkeypatch.setenv("FUNDFORGE_PROXY_SECRET", "s3cret")
     assert client_ip(req({**spoof, "x-fundforge-proxy-secret": "wrong"})) == "10.0.0.5"
     assert client_ip(req({**spoof, "x-fundforge-proxy-secret": "s3cret"})) == "1.2.3.4"
+    junk = {"x-fundforge-client": "not-an-ip-" + "x" * 50, "x-fundforge-proxy-secret": "s3cret"}
+    assert client_ip(req(junk)) == "10.0.0.5"  # only well-formed addresses become buckets
 
 
 def test_metrics_need_the_token_when_one_is_set(client, monkeypatch):
