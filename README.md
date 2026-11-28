@@ -1,157 +1,132 @@
-# FundForge
+# FundForge Arena
 
 [![ci](https://github.com/krishbansalofficial/fundforge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krishbansalofficial/fundforge/actions/workflows/ci.yml)
 
-FundForge is a desktop hedge-fund simulation built in **Godot 4**. You run a fictional $25m long/short fund through a ten-day crisis or a 30-day campaign. The prime broker recalls a borrowed short, margin terms tighten before a market shock, investors redeem, and the separate management company still has to make payroll. Five rival funds trade in the same market, and their forced selling moves your prices.
+**A browser co-op game where two partners keep a fictional $25m hedge fund alive through a crisis, on a server-authoritative engine whose every game can be replayed and verified to the cent.**
 
-You can play solo with a deterministic **bot partner**, or with a friend as two partners. Either way, every number comes from a deterministic Python engine with PostgreSQL as the authority. Every dollar moves through an immutable, balanced journal, and every decision is a hash-chained command, so any finished game can be replayed and verified to the cent.
+**Live:** not deployed yet. The free-tier deploy is configured ([Deploy](#deploy-free-tier)); the link goes here once it is up.
 
 ![Two browser windows side by side, Ana the portfolio manager and Ben the managing partner, playing the same fictional fund on the web desk: a margin call appears, Ana proposes an ALTO sale, Ben co-signs, the order fills, and both debriefs end with Win.](docs/images/s2-two-partners.gif)
 
-*Fictional market. Two browser partners on the web desk, recorded from the automated Playwright S2 test run (`frontend/e2e/s2.spec.ts`, base market) on 12 October 2026 and sped up 4x; rebuild with [`scripts/make_demo_gif.py`](scripts/make_demo_gif.py).*
+*Two partners on the web desk, recorded from the automated Playwright S2 run (`frontend/e2e/s2.spec.ts`) and sped up 4x.*
 
-**No AI wrapper.** The game has no LLM in it. The bot partner (`bot:v1`) is a short rules policy in [`backend/src/fundforge/bot.py`](backend/src/fundforge/bot.py). It uses the same commands, role limits, digest signatures and mandate checks as a human, and every action it takes is logged and replayed like any other command.
+**Demo video checklist** (to record; nothing is shown until it exists):
 
-## Features
+- [ ] TODO: 90-second demo GIF: Play solo from the landing page, a timed round, a margin call, the debrief, "Verified and ranked", the public replay re-verifying.
+- [ ] TODO: replace the "Live" line above with the deployed URL.
 
-- **Forge Terminal.** Press **T** for a keyboard-driven workstation with 20 functions: market monitor, price charts and history (`BRIN GP`, `BRIN HP`), security descriptions (`BRIN DES`), relative performance (`COMP BRIN COVE`), correlations, a heatmap, trading P&L, financing and borrow book, known deadlines, news search, price alerts, an order ticket that drafts to the trading desk, stress tests, rival rankings and a four-panel view (`PANELS`). Tab completes, Up/Down recalls commands. It reads only the simulation's current and past data; trades still use the fund's approval rules.
+## What you do
 
-  ![Forge Terminal four-panel view on day 18](docs/images/forge-terminal-panels.png)
-- **Broker review challenge.** Select it in the Godot menu to investigate an incorrect cash statement. RISK shows dated evidence, linked corrections and an aged break queue. Unresolved discrepancies block new risk and redemption dealing; MP review preserves the original evidence. Independent broker cash and loan-fee calculations check the journal.
-- **Independent LP and fee checks.** RISK reconstructs series capital, daily management fees and performance provisions. Redemption payable, crystallized fee and surviving HWM are checked before units change.
-- **Co-op evidence and analysis.** Role-specific private research with explicit sharing, attention-limited assignments, hypothetical liquidity/cure comparisons, completed-run causal replay, and independent execution/valuation checks.
-- **A living fund office in 3D.** The office has a trading floor, committee room, risk and treasury, research library, management company and investor lounge, with the prime broker across the street and rival fund towers on the skyline. Each place is a terminal for that part of the job.
-- **Real time with pause.** You can play at 1x, 2x or 4x, or pause. The clock pauses itself on every new notice, alert, research finding or unsigned package. Time moves only through logged clock ticks, so wall time never touches the economics.
-- **Solo or duo.** Solo, you take one seat (portfolio manager or managing partner) and the bot takes the other. Duo, you share an invite code (`room:token`) with a second player.
-- **Fund economics that are not a trading toy:**
-  - three LP series, each with its own high-water mark, a reversible 20% performance provision and a 1.5% ACT/365 management fee;
-  - borrow costs on ACT/360;
-  - short proceeds held as restricted collateral;
-  - a borrow recall with a deadline and a replacement-borrow offer;
-  - stressed margin, and forced liquidation if a margin call goes uncured;
-  - redemption dealing and payment;
-  - a separate management company whose payroll investor money can never pay.
-- **A mandate with teeth.** Gross, net and issuer limits are checked on every ticket, on every signature and again at every fill. A second partner's signature never overrides a hard limit.
-- **Hidden market variants.** Each fund secretly draws its day-16 world, either a sell-off with a short squeeze or a broad rally. The draw is revealed only in the debrief, so no one line wins in every world.
-- **Endogenous rival market.** Five rule-based rival funds trade on public marks. All order flow, yours included, leaves permanent price impact that decays over time, so squeezes, deleveraging and blow-ups emerge from the simulation.
-- **Score and league table.** You get a Win, Survival or Distress tier, plus a score: your excess return over a passive copy of the opening book, minus a penalty for each forced action. You are also ranked against the rival funds.
-- **Verifiable books.** You can verify the books from inside the game. Verification replays the room from its pinned tape and command log, then compares results, journal digests, the hash chain and a SQL trial balance.
+The prime broker recalls a borrowed short, margin terms tighten before a market shock, investors redeem, and the separate management company still has to make payroll. Five rival funds trade in the same market, and their forced selling moves your prices. One partner (portfolio manager) owns exposure; the other (managing partner) owns liquidity; large moves need both signatures on the exact package.
+
+- **Play solo** in one click against a rules-based bot partner (`bot:v1`, not an LLM), no sign-up.
+- **Host co-op** and send a six-character join code; your partner joins from any browser.
+- **Timed rounds:** start the round timer at 1x, 2x or 4x. The server advances one execution window when it runs out, and pauses itself on new notices, alerts and unsigned packages.
+- **Leaderboard:** a finished game is ranked only after the server replays it from its command log. Every ranked game has a public replay page that re-verifies it on demand.
+- **Accounts are optional:** sign in with an emailed link to keep a game history and a leaderboard name.
+
+Everything is fictional: invented tickers, no brokerage connection, no real money, no investment advice. A Godot 4 desktop client (3D office, Forge Terminal) plays the same rooms; see [Desktop client](#desktop-client).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Clients
-    G1[Godot 4 desktop client<br/>Office3D, Actor3D, Hud]
-    G2[Second player or bot seat]
-    W[Next.js web desk<br/>secondary client]
+  subgraph Browser
+    W[Next.js + TypeScript<br/>landing, lobby, desk,<br/>leaderboard, replay]
   end
-  G1 & G2 & W -- "poll GET /view (0.5 s)<br/>POST /commands + Idempotency-Key" --> API[FastAPI]
-  CL[Clock loop<br/>system actor] -- "logged tick commands" --> API
+  G[Godot 4 desktop client] --> API
+  W -- "POST /commands + Idempotency-Key<br/>GET /view (ETag, 304)" --> V[Vercel<br/>/api rewrite]
+  V --> API[FastAPI on Render]
+  W <-. "WebSocket: version nudges,<br/>reconnect with backoff" .-> API
+  CL[Clock loop] -- "logged tick commands" --> API
   API --> ST[Store: one transaction per command<br/>row lock, idempotency, hash chain]
-  ST --> S[Session: roles, packages,<br/>ready, clock, chat]
-  S --> B[bot:v1 rules policy<br/>solo rooms only]
-  S --> E[Engine: dated phases, execution,<br/>settlement, margin, accrual, dealing]
-  E --> C[Compliance mandate]
-  E --> M[Market: 5 rival funds,<br/>permanent impact, resilience]
-  E --> J[Immutable balanced journal<br/>Decimal, HALF_EVEN]
-  T[Pinned scenario tape + variant<br/>fixtures/case1.json] --> E
-  ST --> PG[(PostgreSQL<br/>append-only commands<br/>journal_entries + journal_lines<br/>deferred balance trigger)]
+  ST --> S[Session: roles, signatures,<br/>ready, clock, bot seat]
+  S --> E[Deterministic engine<br/>Decimal journal, LP series,<br/>margin, rival market]
+  ST --> PG[(PostgreSQL / Neon<br/>append-only commands,<br/>balanced journal lines)]
+  AR[arena.py: accounts, join codes,<br/>verified results, digest] --> PG
+  AR -- "Store.verified: replay before ranking" --> ST
+  GH[GitHub Actions cron] -- "weekly digest" --> AR
 ```
 
-Postgres stores the accepted commands and the journal they produced, never mutable game state. State is rebuilt by replaying the command log against the room's pinned tape, rules version and variant. The same inputs always give the same journal digest.
+Postgres stores accepted commands and the journal they produced, never mutable game state. A room is rebuilt by replaying its command log against its pinned tape, rules version and hidden market variant, so the same inputs always give the same journal digest.
 
-## Quickstart
+## Tradeoffs
 
-Prerequisites: Docker, plus [Godot 4.7.2](https://godotengine.org/) for the game client.
+**Why server-authoritative.** The engine owns fills, balances, fees, margin and score; clients send intents only (`ticket`, `sign`, `ready`). Two partners can never disagree about the books, a modified client cannot invent a fill, and the leaderboard needs no trust in the browser. The cost is a round trip per action (local p95 under 50 ms per command type, `bench/results/2026-11-22-B2-705f6af.json`) and a server that must stay up for play.
+
+**Why deterministic journals.** Every dollar moves through an immutable, balanced, Decimal journal, and every command is hash-chained. Replay is then a complete audit: `verify` re-derives the room and compares results, journal digest, chain head and a SQL trial balance. That gives anti-cheat for free: a result is recorded only if the room verifies, and editing one stored command breaks the chain (tested in `backend/tests/test_arena.py`). The cost is discipline: no wall-clock time or randomness outside the pinned tape, and a rules change pins old rooms to their old rules.
+
+**Why HTTP commands plus a WebSocket, not WebSocket-only.** Commands stay HTTP POSTs with idempotency keys, so retries and double-clicks are safe and each command is one Postgres transaction. The socket only says "the room changed"; if it drops, the desk keeps polling and loses latency, never state.
+
+**Why no Redis.** With several API workers, presence and nudges already fan out through Postgres `LISTEN/NOTIFY` (`presence_bridge.py`). One free instance runs one worker. Redis would add a second stateful service with nothing to coordinate.
+
+**Why numbered SQL migrations, not Alembic.** Ten plain SQL files applied in order under an advisory lock, with append-only triggers and a deferred balance check that an ORM autogenerator would not write. CI applies them to a fresh database on every run.
+
+**Free-tier limits.** Render's free web service sleeps when idle, so the first request after a quiet period waits while it wakes; the landing page is static on Vercel and loads at once. Per-address rate limits are kept in process memory.
+
+## Run locally
+
+Prerequisites: Docker, Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 24.
 
 ```bash
-docker compose up -d db api      # PostgreSQL on :5432, FastAPI on :8000 (SQL migrations apply automatically)
+docker compose up -d db                      # PostgreSQL on :5432
+cd backend && uv sync --python 3.13
+DATABASE_URL=postgresql://fundforge:fundforge@127.0.0.1:5432/fundforge \
+  uv run uvicorn fundforge.api:app --port 8000   # migrations apply on start; clock loop included
+cd ../frontend && npm ci && npm run dev      # http://localhost:3000, /api proxied to :8000
 ```
 
-Then start the game. Either open `game/project.godot` in the Godot editor and press Play, or run:
+Or everything in containers: `docker compose up --build` (web on :3000, API on :8000).
 
-```bash
-godot --headless --path game --editor --import
-godot --path game
-```
+Sign-in links print to the API console unless `FUNDFORGE_SMTP_URL` is set. Run the weekly digest by hand with `cd backend && uv run python -m fundforge.arena digest`.
 
-On Windows, `powershell -File scripts/run_game.ps1` imports the project, checks the local API and launches the game. Pass `-Server http://127.0.0.1:8011` to use a different local API.
+## Tests
 
-There are no published builds yet. To build your own, see the desktop builds note under Evidence.
-
-On the menu (the server defaults to `http://127.0.0.1:8000`):
-
-- **Solo:** choose *Play solo as portfolio manager* (the bot runs operations) or *Play solo as managing partner* (the bot trades).
-- **Duo:** choose *Open a two-player fund*. Your partner's invite code (`room:token`) is copied to your clipboard. Your partner pastes it into *Join fund* on their machine, pointing *Server* at your API.
-
-The older two-seat web desk still works: `docker compose up --build` also starts it at <http://localhost:3000>.
-
-## Controls
-
-| Input | Action |
+| Suite | Command |
 |---|---|
-| Left click | Walk to a point |
-| Arrow keys | Walk relative to the camera |
-| Right mouse drag | Rotate the camera |
-| Mouse wheel | Zoom |
-| `E` or `Enter` | Open the terminal of the location you are standing in |
-| `Esc` | Close the terminal panel |
-| `Space` | Pause, or resume at 1x |
-| HUD buttons | Pause, 1x, 2x, 4x |
-| `L` | Toggle the Street league table |
+| Backend (pytest, Hypothesis, Postgres races, WebSocket flow) | `cd backend && DATABASE_URL=postgresql://fundforge:fundforge@127.0.0.1:5432/fundforge uv run pytest -q` |
+| Lint and types | `cd backend && uv run ruff check && uv run mypy src` |
+| Web unit tests and types | `cd frontend && npm test && npx tsc --noEmit` |
+| End to end (Playwright + axe) | start the API on :8011 with `FUNDFORGE_CLOCK=0 FUNDFORGE_TEST_VARIANTS=1 FUNDFORGE_ROOMS_PER_IP=200`, then `cd frontend && npm run build && npx next start -p 3011 & npm run e2e` |
+| ML package | `cd ml && uv run pytest -q` |
 
+`frontend/e2e/arena.spec.ts` covers the product path: create a lobby, join with the code in a second browser, play a round together, run the timer over a live socket, finish a game, see it verified and ranked, re-verify the public replay and open the leaderboard. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs every suite, the Playwright specs against a real API and Postgres, a production-stack smoke test, the Godot tests and desktop exports, and JS size budgets.
 
-## Evidence
+## Deploy (free tier)
 
-Results from the CI run on commit `818fabb` (3 November 2026):
+API on Render (free web service), database on Neon (free Postgres), web on Vercel (Hobby). Nothing here is deployed by CI.
 
-| Suite | Command | Result |
-|---|---|---|
-| Backend, with Postgres | `DATABASE_URL=postgresql://fundforge:fundforge@localhost:5432/fundforge uv run pytest -q` | 681 passed |
-| ML | `cd ml && uv run pytest -q` | 69 passed, 6 skipped |
+1. **Neon:** create a project and copy its connection string (it ends in `?sslmode=require`).
+2. **Render:** New > Blueprint, select this repository; `render.yaml` defines `fundforge-api`. Set `DATABASE_URL` to the Neon string. Leave `FUNDFORGE_PUBLIC_URL` and `CORS_ORIGINS` for step 4. Deploy, then check `https://<api>.onrender.com/api/ready` returns `{"ok":true}` (migrations run on first start).
+3. **Vercel:** New Project > import this repository, Root Directory `frontend`. Environment variables: `API_URL=https://<api>.onrender.com` (the `/api` rewrite target), `NEXT_PUBLIC_API_ORIGIN=https://<api>.onrender.com` (Vercel cannot proxy WebSockets, so the socket connects to Render directly), `SITE_URL=https://<web>.vercel.app`. Deploy.
+4. **Back on Render:** set `FUNDFORGE_PUBLIC_URL` and `CORS_ORIGINS` to `https://<web>.vercel.app` and redeploy.
+5. **Optional:** `SENTRY_DSN` on Render and `NEXT_PUBLIC_SENTRY_DSN` on Vercel (Sentry free tier; headers, bodies and URL fragments are stripped). `FUNDFORGE_SMTP_URL=smtp://user:pass@host:587` and `FUNDFORGE_MAIL_FROM` for real sign-in emails. For the weekly digest, add repository secrets `DIGEST_DATABASE_URL` and `FUNDFORGE_SMTP_URL` (it never runs without SMTP, so no address is printed into public Actions logs) and the variable `FUNDFORGE_PUBLIC_URL`.
+6. **Smoke test:** open the Vercel URL, press **Play solo**, and check the desk shows "Live" under the round timer.
 
-Desktop builds (12 October 2026): `scripts/export_game.sh GODOT_BINARY Godot_v4.7.2-stable_export_templates.tpz [OUT_DIR]` verifies the official templates' SHA-512, exports self-contained Linux and Windows executables, and boots the Linux build headless. CI runs it on every push; running the workflow by hand also uploads both builds as artifacts for 3 days. Run a build against a server with `FundForge.x86_64 --server=https://your-host`. These are unsigned test builds: macOS needs signing and notarization, and a web build needs the Compatibility renderer, so neither exists yet.
+A single-VM alternative with Caddy TLS, unpublished Postgres and nightly verified backups is in `deploy/` (`compose.prod.yaml`, `release.sh`).
 
-What the tests cover:
+## Desktop client
 
-- accounting oracles (HWM crystallization, provision reversal, cohort allocation, partial redemption, residual rounding);
-- Hypothesis properties on the journal;
-- committed golden journal digests for four scripted Case1 paths;
-- a Hypothesis stateful model of random two-partner command sequences;
-- a balance grid proving that flattening is refused and no policy dominates;
-- rival-market behaviour;
-- the bot partner;
-- real-Postgres race tests (concurrent signatures, retries, ready and clock ticks);
-- tamper detection by `verify`.
+`game/` is a Godot 4.7 client for the same API: a 3D office and city (Kenney CC0 models), live partner avatars, and the **Forge Terminal**, a keyboard workstation with market monitor, charts, P&L, financing, deadlines, news search, stress tests and a four-panel view.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the backend against a Postgres service, the frontend audit, typecheck and build, and the Godot headless tests plus a boot smoke test.
+![Forge Terminal four-panel view on day 18](docs/images/forge-terminal-panels.png)
 
-Performance: the engine benchmark (B1) runs a full Case1 season in about 17 to 18 ms (fastest of 50 samples) on a 2 CPU cloud machine, and the independent control report in about 0.5 ms. Raw results are in `bench/results/`.
-
+Run it with `godot --headless --path game --editor --import && godot --path game` against a local API. `scripts/export_game.sh` builds Linux and Windows executables (CI exports and boots them); a web export would need the Compatibility renderer and is not built.
 
 ## Repository map
 
 | Path | Contents |
 |---|---|
-| `backend/src/fundforge/` | Engine, journal, series, execution, compliance, market, governance, bot, store, API, SQL migrations |
-| `backend/tests/` | pytest and Hypothesis suites, `golden.json` and the balance `policy_grid.py` |
-| `game/` | Godot 4 client: `scripts/` (Api autoload, WorldRules, Office3D, Actor3D, Hud, main), `tests/`, CC0 `assets/` with each pack's licence file |
-| `frontend/` | Next.js landing page and the earlier two-seat web desk |
-| `ml/` | Models that play a disclosed bot seat or advise, with results in [`ml/README.md`](ml/README.md). The engine never imports this package, and models never own fills, balances, NAV, fees, risk, approvals or scores |
-| `fixtures/case1.json` | The Case1 scenario tape: calendar, book, LPs, recall, research, notices, mandate, variants and rival funds |
-| `bench/results/`, `scripts/` | Raw benchmark results; benchmark, acceptance and smoke scripts |
-| `docs/images/` | Demo captures |
-| `compose.yaml` | `db`, `api` and `web` services for local development |
-| `deploy/` | Production stack (`compose.prod.yaml`: Caddy TLS, unpublished Postgres, non-root app containers, nightly verified backups) and `smoke.sh`, which CI runs |
+| `backend/src/fundforge/` | Engine, journal, LP series, execution, compliance, rival market, governance, bot, store, API, `arena.py` (accounts, join codes, results, digest), SQL migrations |
+| `backend/tests/` | pytest and Hypothesis suites, goldens, Postgres race, tamper and WebSocket tests |
+| `frontend/` | Next.js + TypeScript (Tailwind with a `tw:` prefix): landing and lobby, desk, terminal, leaderboard, replay, sign-in; Playwright specs in `e2e/` |
+| `game/` | Godot 4 desktop client and its tests |
+| `ml/` | Models that advise or play a disclosed bot seat; never imported by the engine. See [`ml/README.md`](ml/README.md) |
+| `fixtures/` | Scenario tapes (Case1, campaign, Case2) |
+| `render.yaml`, `deploy/` | Free-tier blueprint; single-VM production stack and smoke test |
 
 ## Status and limitations
 
-FundForge is a playable vertical slice, not a finished game.
+A playable vertical slice, not a finished game. Case1 (days 12-21), its overlays, the three-chapter `campaign-v1` and Case2 are playable; the full 60-day, six-chapter campaign is not built. Not deployed yet; no recorded human playtest. Join codes and rate limits are per process, which suits the single free instance. Seat tokens live in the tab's session storage, so a closed tab cannot rejoin a guest seat.
 
-- The scenarios are Case1 (days 12–21) with controls, settlement and generated-market versions, plus the three-chapter `campaign-v1`. The full 60-day, six-chapter campaign is not built.
-- Neither client has a winddown control or a prospect-LP screen yet, so those campaign paths are reachable only through the API.
-- The other partner's avatar moves live over an authenticated WebSocket (cosmetic only; it never touches the books). Without the socket it falls back to walking to the place of their last decision.
-- Research assignments now enforce role, location, per-role budgets and one assignment per decision window. Physical proximity is not required; signatures and mandatory remedies remain reachable.
-- Not done: a public deployment (the production stack is written and smoke-tested locally and in CI, but nothing is hosted), music (sound effects exist and can be muted with M), recorded playtests.
-- Everything is fictional. The tickers are invented (some collide with real symbols; renaming them is on the roadmap). There is no brokerage connection, no real money and no investment advice.
+Licensed under the [MIT License](LICENSE). Third-party 3D assets keep their own CC0 licence files.
