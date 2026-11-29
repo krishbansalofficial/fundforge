@@ -4,7 +4,7 @@
 
 **A browser co-op game where two partners keep a fictional $25m hedge fund alive through a crisis, on a server-authoritative engine whose every game can be replayed and verified to the cent.**
 
-**Live:** not deployed yet. The free-tier deploy is configured ([Deploy](#deploy-free-tier)); the link goes here once it is up.
+**Live: <https://fundforge-arena.vercel.app>** (the API sleeps on the free tier when idle, so the first game may take up to a minute to start).
 
 ![Two browser windows side by side, Ana the portfolio manager and Ben the managing partner, playing the same fictional fund on the web desk: a margin call appears, Ana proposes an ALTO sale, Ben co-signs, the order fills, and both debriefs end with Win.](docs/images/s2-two-partners.gif)
 
@@ -13,7 +13,7 @@
 **Demo video checklist** (to record; nothing is shown until it exists):
 
 - [ ] TODO: 90-second demo GIF: Play solo from the landing page, a timed round, a margin call, the debrief, "Verified and ranked", the public replay re-verifying.
-- [ ] TODO: replace the "Live" line above with the deployed URL.
+- [x] Deployed: web on Vercel, API on Render, Postgres on Neon.
 
 ## What you do
 
@@ -127,6 +127,6 @@ Run it with `godot --headless --path game --editor --import && godot --path game
 
 ## Status and limitations
 
-A playable vertical slice, not a finished game. Case1 (days 12-21), its overlays, the three-chapter `campaign-v1` and Case2 are playable; the full 60-day, six-chapter campaign is not built. Not deployed yet; no recorded human playtest. Join codes and rate limits are per process, which suits the single free instance. Seat tokens live in the tab's session storage, so a closed tab cannot rejoin a guest seat.
+A playable vertical slice, not a finished game. Case1 (days 12-21), its overlays, the three-chapter `campaign-v1` and Case2 are playable; the full 60-day, six-chapter campaign is not built. No recorded human playtest yet. Join codes and rate limits are per process, which suits the single free instance. Seat tokens live in the tab's session storage, so a closed tab cannot rejoin a guest seat.
 
 Licensed under the [MIT License](LICENSE). Third-party 3D assets keep their own CC0 licence files.
