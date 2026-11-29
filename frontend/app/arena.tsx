@@ -79,7 +79,7 @@ export function Arena() {
           <label>
             Join code
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={16}
-                   autoComplete="off" spellCheck={false} placeholder="ABC123" />
+                   autoComplete="off" spellCheck={false} placeholder="ABC123…" />
           </label>
           <button type="submit" disabled={busy || !code.trim()} className="secondary">Join</button>
         </form>

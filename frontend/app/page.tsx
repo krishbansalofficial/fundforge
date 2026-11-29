@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Arena } from "./arena";
-import { CrisisCalendar } from "./calendar";
+import { CrisisHero } from "./crisis";
 import { Nav } from "./nav";
 import { exclusive } from "./exclusive";
 import { api, SCENARIOS } from "./lib";
@@ -39,18 +39,17 @@ export default function Home() {
   return (
     <main className="home">
       <Nav />
-      <header className="home-head">
-        <p className="home-mark">FundForge Arena</p>
-        <h1>Ten trading days to keep a $25&nbsp;million fund alive.</h1>
-        <p className="home-lede">
-          A co-op crisis game for two partners. One runs the trades, one runs the money, and large moves need both
-          signatures. Play against a bot partner or bring a friend.
-        </p>
-      </header>
-
-      <Arena />
-
-      <CrisisCalendar />
+      <CrisisHero>
+        <header className="home-head">
+          <p className="home-mark">FundForge Arena</p>
+          <h1>Ten trading days to keep a $25&nbsp;million fund alive.</h1>
+          <p className="home-lede">
+            A co-op crisis game for two partners. One runs the trades, one runs the money, and large moves need both
+            signatures. Play against a bot partner or bring a friend.
+          </p>
+        </header>
+        <Arena />
+      </CrisisHero>
 
       <section className="home-seats" aria-label="The two seats">
         <div>
