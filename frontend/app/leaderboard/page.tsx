@@ -20,7 +20,7 @@ export default function Leaderboard() {
   }, [scenario]);
 
   return (
-    <main className="landing">
+    <main className="home sub">
       <Nav />
       <h1>Leaderboard</h1>
       <p className="lede">

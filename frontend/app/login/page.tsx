@@ -34,7 +34,7 @@ export default function Login() {
   }
 
   return (
-    <main className="landing">
+    <main className="home sub">
       <Nav />
       <h1>Sign in</h1>
       <p className="lede">Optional. Signing in keeps your game history and puts your name on the leaderboard. Guests can play without it.</p>

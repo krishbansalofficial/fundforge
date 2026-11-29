@@ -35,7 +35,7 @@ export default function Me() {
   }
 
   return (
-    <main className="landing">
+    <main className="home sub">
       <Nav />
       <h1>Profile</h1>
       {error && <p className="error" role="alert">{error}</p>}

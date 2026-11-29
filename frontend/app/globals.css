@@ -285,3 +285,15 @@ body:has(.home) {
   .home .play-main { background: #e1ece4; color: #0f211c; }
   .home .play-main:hover:not(:disabled) { background: #ffffff; }
 }
+
+/* Arena sub-pages (sign in, profile, leaderboard, replay) share the home theme in a narrower column */
+.home.sub { max-width: 60rem; gap: 1.5rem; align-content: start; }
+.home.sub h1 { font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 900; font-size: clamp(2.4rem, 6vw, 4rem); line-height: 0.95; margin-top: 1.5rem; }
+.home.sub .lede { color: var(--bottle-soft); }
+.home.sub .muted, .home.sub .digest { color: var(--bottle-soft); }
+.home.sub button:not(.link) { background: var(--bottle); border-color: var(--bottle); color: var(--sheet-g); }
+.home.sub table { background: var(--sheet-g); border-top: 3px solid var(--bottle); }
+.home.sub th { color: var(--bottle-soft); border-bottom-color: var(--bottle); padding: 0.5rem 0.6rem; }
+.home.sub td { border-bottom-color: var(--grid); padding: 0.45rem 0.6rem; }
+.home.sub td:first-child.n { font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 700; font-size: 1.2rem; }
+.home nav a { color: var(--bottle); }

@@ -20,7 +20,7 @@ export function Replay({ roomId }: { roomId: string }) {
     call<Reverify>(`/api/results/${roomId}/verify`, { body: {} }).then(setCheck).catch((e: Error) => setError(e.message));
 
   return (
-    <main className="landing">
+    <main className="home sub">
       <Nav />
       <h1>Replay {roomId}</h1>
       {error && <p className="error" role="alert">{error}</p>}
@@ -40,7 +40,7 @@ export function Replay({ roomId }: { roomId: string }) {
           <thead><tr><th scope="col" className="n">#</th><th scope="col">Actor</th><th scope="col">Command</th><th scope="col">At</th></tr></thead>
           <tbody>
             {r.timeline.map((t) => (
-              <tr key={t.seq}><td className="n">{t.seq}</td><td>{ACTOR[t.actor] ?? t.actor}</td><td>{t.type}</td><td>{new Date(t.at).toLocaleTimeString("en-US")}</td></tr>
+              <tr key={t.seq}><td className="n">{t.seq}</td><td>{ACTOR[t.actor] ?? t.actor}</td><td>{t.type.replace(/_/g, " ")}</td><td>{new Date(t.at).toLocaleTimeString("en-US")}</td></tr>
             ))}
           </tbody>
         </table>
