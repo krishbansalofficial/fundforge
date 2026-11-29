@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Condensed } from "next/font/google";
+import { Big_Shoulders, IBM_Plex_Sans_Condensed } from "next/font/google";
 import "./globals.css";
 import { Monitoring } from "./monitoring";
 
+const display = Big_Shoulders({ subsets: ["latin"], weight: ["700", "900"], variable: "--font-display" });
 const plex = IBM_Plex_Sans_Condensed({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex" });
 const site = process.env.SITE_URL ?? "http://localhost:3000";
 const description =
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={plex.variable}>
+    <html lang="en" className={`${plex.variable} ${display.variable}`}>
       <body>{children}<Monitoring /></body>
     </html>
   );

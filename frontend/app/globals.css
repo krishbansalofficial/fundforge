@@ -197,3 +197,91 @@ tr.entry-start td { border-top: 1px solid var(--ink-soft); }
 .terminal tr.mine th, .terminal tr.mine td { font-weight: 700; }
 .replay { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 0.6rem; }
 .replay .branch { border-left: 4px solid var(--amber); padding-left: 0.8rem; margin-top: 0.8rem; }
+
+/* ---------- home (Arena landing): ledger paper, bottle-green ink, blue signature ink, red deadlines ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home {
+  --ledger: #e3ece4; --sheet-g: #f6faf6; --bottle: #12352d; --bottle-soft: #3f5d55;
+  --sig: #2747a0; --due: #b02a20; --grid: #c3d5c6;
+  max-width: 72rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; display: grid; gap: 3rem;
+  color: var(--bottle);
+}
+body:has(.home) {
+  background-color: #e3ece4;
+  /* ledger ruling: faint horizontal lines like an accounting book */
+  background-image: linear-gradient(transparent 31px, #d3e0d5 32px);
+  background-size: 100% 32px;
+}
+.home a { color: var(--sig); }
+.home-head { display: grid; gap: 1.1rem; padding-top: 2rem; }
+.home-mark { font-weight: 600; color: var(--bottle-soft); }
+.home-head h1 {
+  font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 900;
+  font-size: clamp(2.6rem, 7.5vw, 6rem); line-height: 0.95; letter-spacing: -0.005em; max-width: 14ch;
+}
+.home-lede { font-size: 1.2rem; line-height: 1.5; max-width: 56ch; color: var(--bottle-soft); }
+.home h2 { font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 700; font-size: 1.75rem; line-height: 1.1; }
+
+/* Play panel: one primary action, co-op beside it */
+.play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 2rem; align-items: start; }
+.play-solo { display: grid; gap: 0.75rem; justify-items: start; }
+.play-solo p { color: var(--bottle-soft); max-width: 34ch; }
+.home .play-main {
+  font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 900; font-size: 2.1rem;
+  padding: 0.85rem 2.4rem; background: var(--bottle); color: var(--sheet-g); border: 0; border-radius: 3px;
+}
+.home .play-main:hover:not(:disabled) { background: #0b261f; }
+.play-coop { display: grid; gap: 0.9rem; padding: 1.25rem 1.4rem; background: var(--sheet-g); border: 1px solid var(--grid); border-left: 4px solid var(--sig); }
+.play-coop h3 { font-size: 1.05rem; font-weight: 600; }
+.play-coop > button { justify-self: start; padding: 0.5rem 1.2rem; }
+.home .open-form button { background: var(--bottle); border-color: var(--bottle); color: var(--sheet-g); }
+.play-join { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+.play-join label { display: grid; gap: 0.25rem; }
+.play-join input { font-size: 1.1rem; letter-spacing: 0.18em; width: 9.5rem; text-transform: uppercase; }
+.play-code { display: grid; gap: 0.3rem; }
+.play-code strong { font-family: var(--font-display), "Arial Narrow", sans-serif; font-size: 3rem; line-height: 1; letter-spacing: 0.12em; color: var(--sig); }
+
+/* The crisis calendar: the page's one memorable element */
+.crisis { margin: 0; display: grid; gap: 1rem; position: relative; }
+.crisis-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); border-top: 3px solid var(--bottle); }
+.crisis-day { padding: 0.6rem 0.5rem 0.9rem; border-right: 1px solid var(--grid); min-height: 8.5rem; display: grid; align-content: start; gap: 0.4rem; background: color-mix(in srgb, var(--sheet-g) 55%, transparent); }
+.crisis-day:first-child { border-left: 1px solid var(--grid); }
+.crisis-n { font-family: var(--font-display), "Arial Narrow", sans-serif; font-weight: 700; font-size: 1.6rem; line-height: 1; }
+.crisis-day.due { box-shadow: inset 0 4px 0 var(--due); }
+.crisis-due { color: var(--due); font-weight: 600; font-size: 0.92rem; line-height: 1.25; }
+.crisis-marker {
+  position: absolute; top: -9px; left: 0; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--due); border: 3px solid var(--ledger);
+  animation: crisis-sweep 3.2s cubic-bezier(.6, .05, .3, 1) 0.4s both;
+}
+@keyframes crisis-sweep { from { left: 0; } to { left: calc(100% - 15px); } }
+.crisis figcaption { max-width: 64ch; color: var(--bottle-soft); }
+
+/* The two seats, each ending on a signature line in blue ink */
+.home-seats { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+.home-seats > div { display: grid; gap: 0.6rem; align-content: start; }
+.home-seats p { max-width: 46ch; color: var(--bottle-soft); }
+.home .sig { color: var(--sig); border-top: 1.5px solid var(--sig); padding-top: 0.35rem; margin-top: 1.2rem; max-width: 18rem; font-style: italic; }
+
+.home-proof { display: grid; gap: 0.7rem; max-width: 62ch; padding-left: 1.2rem; border-left: 4px solid var(--bottle); }
+.home-proof p { color: var(--bottle-soft); }
+.home-local { display: grid; gap: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--grid); }
+.home-local h2 { font-size: 1.35rem; }
+.home .fineprint { border-top-color: var(--grid); color: var(--bottle-soft); }
+
+@media (max-width: 760px) {
+  .play, .home-seats { grid-template-columns: 1fr; }
+  .crisis-days { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .crisis-day { min-height: 6.5rem; padding: 0.5rem 0.35rem 0.7rem; }
+  .crisis-n { font-size: 1.15rem; }
+  .crisis-due { font-size: 0.8rem; }
+  .crisis-day:nth-child(6) { border-left: 1px solid var(--grid); }
+  .crisis-marker { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .crisis-marker { animation: none; left: calc(100% - 15px); } }
+@media (prefers-color-scheme: dark) {
+  .home { --ledger: #0f211c; --sheet-g: #15302a; --bottle: #e1ece4; --bottle-soft: #a9c2b6; --sig: #9db4ff; --due: #ff8a7d; --grid: #2b4a41; }
+  body:has(.home) { background-color: #0f211c; background-image: linear-gradient(transparent 31px, #16302a 32px); }
+  .home .play-main { background: #e1ece4; color: #0f211c; }
+  .home .play-main:hover:not(:disabled) { background: #ffffff; }
+}

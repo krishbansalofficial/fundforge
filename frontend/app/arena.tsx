@@ -56,34 +56,32 @@ export function Arena() {
   };
 
   return (
-    <section aria-labelledby="arena-title" className="tw:grid tw:gap-4 tw:rounded-lg tw:border tw:border-[var(--rule)] tw:bg-[var(--sheet)] tw:p-5">
-      <h2 id="arena-title" className="tw:text-xl">Play now</h2>
-      <div className="tw:grid tw:gap-4 tw:md:grid-cols-3">
-        <div className="tw:grid tw:content-start tw:gap-2">
-          <p className="tw:text-[var(--ink-soft)]">You trade; a rules-based bot partner runs operations. No sign-up.</p>
-          <button type="button" onClick={solo} disabled={busy} className="tw:justify-self-start tw:px-4 tw:py-2">Play solo</button>
-        </div>
+    <section aria-labelledby="arena-title" className="play">
+      <h2 id="arena-title" className="sr-only">Play now</h2>
+      <div className="play-solo">
+        <button type="button" onClick={solo} disabled={busy} className="play-main">Play solo</button>
+        <p>You trade; a rules-based bot partner runs operations. No sign-up.</p>
+      </div>
 
-        <div className="tw:grid tw:content-start tw:gap-2">
-          <p className="tw:text-[var(--ink-soft)]">Host a two-player fund and send your partner a six-letter code.</p>
-          {!hosted ? (
-            <button type="button" onClick={host} disabled={busy} className="tw:justify-self-start tw:px-4 tw:py-2">Host co-op</button>
-          ) : (
-            <div className="tw:grid tw:gap-2" aria-live="polite">
-              <p>Join code <strong className="tw:font-mono tw:text-2xl tw:tracking-widest" data-testid="join-code">{hosted.code}</strong></p>
-              <p className="tw:text-sm tw:text-[var(--ink-soft)]">Single use, valid 24 hours. Your partner enters it under Join.</p>
-              <a href={seatUrl(hosted.room, hosted.token)}>Enter as portfolio manager</a>
-            </div>
-          )}
-        </div>
-
-        <form onSubmit={join} className="tw:grid tw:content-start tw:gap-2">
-          <label className="tw:grid tw:gap-1">
+      <div className="play-coop">
+        <h3>Play with a partner</h3>
+        {!hosted ? (
+          <button type="button" onClick={host} disabled={busy} className="secondary">Host co-op</button>
+        ) : (
+          <div className="play-code" aria-live="polite">
+            <p>Send your partner this code</p>
+            <strong data-testid="join-code">{hosted.code}</strong>
+            <p className="muted">Works once, for 24 hours.</p>
+            <a href={seatUrl(hosted.room, hosted.token)}>Enter as portfolio manager</a>
+          </div>
+        )}
+        <form onSubmit={join} className="play-join">
+          <label>
             Join code
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={16}
-                   autoComplete="off" spellCheck={false} placeholder="ABC123" className="tw:font-mono tw:tracking-widest" />
+                   autoComplete="off" spellCheck={false} placeholder="ABC123" />
           </label>
-          <button type="submit" disabled={busy || !code.trim()} className="tw:justify-self-start tw:px-4 tw:py-2">Join</button>
+          <button type="submit" disabled={busy || !code.trim()} className="secondary">Join</button>
         </form>
       </div>
       {error && <p className="error" role="alert">{error}</p>}

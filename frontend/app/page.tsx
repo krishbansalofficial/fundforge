@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Arena } from "./arena";
+import { CrisisCalendar } from "./calendar";
 import { Nav } from "./nav";
 import { exclusive } from "./exclusive";
 import { api, SCENARIOS } from "./lib";
@@ -36,32 +37,45 @@ export default function Home() {
     room ? `${typeof window === "undefined" ? "" : window.location.origin}/room/${room.room_id}#t=${room.tokens[role]}` : "";
 
   return (
-    <main className="landing">
+    <main className="home">
       <Nav />
-      <header className="landing-head">
-        <p className="wordmark">FundForge</p>
-        <h1>Ten trading days. One recalled borrow. Twenty-five million dollars that isn&rsquo;t yours.</h1>
-        <p className="lede">
-          You and a partner run a fictional long/short fund in the middle of a crisis. The prime broker wants 1,250 BRIN
-          shares back, a market shock is coming, and the Tactical investors expect their money on day 21. The management
-          company has payroll of its own, and investor cash can&rsquo;t cover it.
+      <header className="home-head">
+        <p className="home-mark">FundForge Arena</p>
+        <h1>Ten trading days to keep a $25&nbsp;million fund alive.</h1>
+        <p className="home-lede">
+          A co-op crisis game for two partners. One runs the trades, one runs the money, and large moves need both
+          signatures. Play against a bot partner or bring a friend.
         </p>
       </header>
 
       <Arena />
 
-      <section className="roles">
+      <CrisisCalendar />
+
+      <section className="home-seats" aria-label="The two seats">
         <div>
           <h2>Portfolio manager</h2>
-          <p>Owns exposure. Sends tickets up to 5% of NAV alone. Larger moves need the partner&rsquo;s signature on the exact package.</p>
+          <p>Owns exposure. Sends tickets up to 5% of NAV alone; anything bigger waits for the partner&rsquo;s signature on the exact package.</p>
+          <p className="sig">Signed, portfolio manager</p>
         </div>
         <div>
           <h2>Managing partner</h2>
-          <p>Owns liquidity. Chooses research, accepts replacement borrow, sets the treasury reserve, and countersigns packages.</p>
+          <p>Owns liquidity. Chooses research, accepts replacement borrow, sets the treasury reserve and countersigns.</p>
+          <p className="sig">Countersigned, managing partner</p>
         </div>
       </section>
 
-      <h2>Two seats, one screen</h2>
+      <section className="home-proof" aria-labelledby="proof-h">
+        <h2 id="proof-h">Every ranked game is replayed first</h2>
+        <p>
+          The server owns every fill, fee and balance, and records each decision in a hash-chained log. Before a game
+          reaches the <a href="/leaderboard">leaderboard</a>, the server replays that log from the start and checks the
+          books to the cent. Anyone can replay a ranked game again from its public page.
+        </p>
+      </section>
+
+      <section className="home-local" aria-labelledby="local-h">
+      <h2 id="local-h">Both seats on one screen</h2>
       {!room ? (
         <form className="open-form" onSubmit={create}>
           <label>
@@ -93,6 +107,8 @@ export default function Home() {
           ))}
         </section>
       )}
+
+      </section>
 
       <footer className="fineprint">
         Fictional money and entities. No brokerage, no real capital, no investment advice. The accounting is deterministic and replayable.
